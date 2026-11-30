@@ -1,0 +1,17 @@
+{
+  "name": "pulse-grants-demo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Demo: the code asks, the pull request grants, the host enforces.",
+  "workspaces": [
+    "tools/*"
+  ],
+  "scripts": {
+    "authority": "node authority/authority.mjs check",
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspaces"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,6 @@
+# Grants are approved only by their code owners. The checker and the
+# workflows are protected the same way, so a change can't weaken the check
+# that reviews it.
+/grants/     @RobBickel
+/authority/  @RobBickel
+/.github/    @RobBickel

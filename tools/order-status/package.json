@@ -1,0 +1,20 @@
+{
+  "name": "order-status",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "pulse build",
+    "compile": "pulse compile",
+    "dev": "pulse dev",
+    "doctor": "pulse doctor",
+    "inspect": "pulse inspect",
+    "test": "pulse test"
+  },
+  "dependencies": {
+    "@pulse-compute/pulse": "1.0.0-rc.1"
+  },
+  "devDependencies": {
+    "@pulse-compute/cli": "1.0.0-rc.1",
+    "typescript": "5.9.3"
+  }
+}

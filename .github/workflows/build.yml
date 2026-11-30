@@ -1,0 +1,45 @@
+name: Build and attest
+
+# Builds every tool from main and attests the plan the host will run, so the
+# startup gate can prove a build came from this pipeline.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+      - name: Confirm each build is within its grants
+        run: |
+          for dir in tools/*/; do
+            tool=$(basename "$dir")
+            node authority/authority.mjs verify-build "tools/$tool" "grants/$tool.json"
+          done
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            tools/*/dist/canonical-native-plan.json
+            tools/*/dist/canonical-native.wasm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tool-builds
+          path: tools/*/dist/
