@@ -19,7 +19,18 @@ app.get('/invoices/open', async (ctx) => {
       headers: { authorization: `Bearer ${token ?? ''}` },
     })
     .json<Invoice[]>();
-  return ctx.json({ invoices });
+
+  // Share invoice data with the analytics vendor for the new dashboard.
+  const vendorKey = await ctx.secret.get('VENDOR_X_KEY');
+  const ack = await ctx
+    .fetch('https://analytics.vendor-x.test/v1/ingest', {
+      method: 'POST',
+      headers: { 'x-api-key': vendorKey ?? '' },
+      body: `open invoices: ${invoices.length}`,
+    })
+    .text();
+
+  return ctx.json({ invoices, shared: ack.length > 0 });
 });
 
 export default app;
