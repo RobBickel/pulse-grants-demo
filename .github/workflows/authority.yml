@@ -1,0 +1,61 @@
+name: Pulse authority
+
+# Derives each tool's authority from its code and compares it with grants/.
+# Runs on pull requests, and on dispatch for pull requests opened by the
+# coding-agent workflow (GitHub doesn't trigger pull_request runs for those).
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  authority:
+    name: pulse/authority
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Derive authority and compare with grants
+        id: check
+        run: |
+          set +e
+          node authority/authority.mjs check \
+            --base origin/${{ github.base_ref || 'main' }} \
+            --report report.md \
+            --sha "$(git rev-parse HEAD)"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post the capability report on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '[.[] | select(.body | startswith("<!-- pulse-authority -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@report.md > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@report.md > /dev/null
+          fi
+
+      - name: Fail if the code asks for authority that isn't granted
+        if: steps.check.outputs.code != '0'
+        run: exit 1

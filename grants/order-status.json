@@ -1,0 +1,7 @@
+{
+  "tool": "order-status",
+  "allow": {
+    "fetch": ["https://erp.example.test"],
+    "secret.get": ["ERP_READ_TOKEN"]
+  }
+}

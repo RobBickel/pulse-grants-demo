@@ -1,0 +1,7 @@
+{
+  "tool": "open-invoices",
+  "allow": {
+    "fetch": ["https://erp.example.test"],
+    "secret.get": ["ERP_READ_TOKEN"]
+  }
+}
